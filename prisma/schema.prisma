@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum VisitStatus {
+  DOOR_NOT_OPENED
+  NON_PRODUCTIVE
+  OTHER_USER
+  PRODUCTIVE
+}
+
+enum WhatsAppStatus {
+  SENT
+  SKIPPED_NO_CONFIG
+  FAILED
+}
+
+model Visit {
+  id               String         @id @default(cuid())
+  visitCode        String         @unique
+  agentId          String
+  agentName        String
+  agentEmail       String
+  area             String
+  address          String         @default("")
+  customerName     String?
+  customerPhone    String?
+  status           VisitStatus
+  packsSold        Int            @default(0)
+  pitchDelivered   String
+  customerResponse String         @default("")
+  latitude         Float
+  longitude        Float
+  gpsAccuracy      Float?
+  audioUrl         String?
+  audioDurationSec Int?
+  whatsappStatus   WhatsAppStatus @default(SKIPPED_NO_CONFIG)
+  whatsappMsgId    String?
+  whatsappError    String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([agentEmail])
+  @@index([status])
+  @@index([area])
+  @@index([createdAt])
+}

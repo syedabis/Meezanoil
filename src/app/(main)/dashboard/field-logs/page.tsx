@@ -1,27 +1,39 @@
+import { Suspense } from "react";
+
 import Link from "next/link";
 
 import { format } from "date-fns";
-import { ArrowLeft, Download, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+import { getDashboardSummary, getVisitsList } from "@/lib/visits/queries";
 
-import { FieldLogsSummary } from "./_components/field-logs-summary";
-import { FieldLogsTable } from "./_components/field-logs-table";
+import { CampaignFilters } from "../ecommerce/_components/campaign-filters";
+import { LiveFieldLogsView } from "./_components/live-field-logs-view";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Door-to-Door Sales & Visit Logs • Meezan Oil",
-  description:
-    "Complete log of doorstep sales, consumer surveys, SKU deliveries, and payment settlements from 50 field agents.",
+  title: "GPS Visit History & Logs • Meezan Oil D2D",
+  description: "Live GPS-verified doorstep visit logs, pitch records, 500ml pack sales, and WhatsApp statuses.",
   alternates: {
     canonical: "/dashboard/field-logs",
   },
 };
 
-export default function FieldLogsPage() {
+export default async function FieldLogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ area?: string; period?: string }>;
+}) {
+  const params = await searchParams;
   const formattedDate = format(new Date(), "EEEE, do MMMM yyyy");
+
+  const [{ visits }, summary] = await Promise.all([
+    getVisitsList({ area: params.area, period: params.period, limit: 300 }),
+    getDashboardSummary({ area: params.area, period: params.period }),
+  ]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -29,66 +41,26 @@ export default function FieldLogsPage() {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <Button asChild size="icon-xs" variant="ghost">
-              <Link href="/dashboard/ecommerce" title="Back to Main Overview">
+              <Link href="/dashboard/ecommerce" title="Back to Campaign Overview">
                 <ArrowLeft className="size-4" />
               </Link>
             </Button>
-            <h1 className="font-semibold text-3xl tracking-tight">Door-to-Door Sales & Visit Logs</h1>
+            <h1 className="font-semibold text-3xl tracking-tight">GPS Visit History &amp; Logs</h1>
             <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 text-xs dark:text-emerald-400">
-              Live Feed
+              {summary.dbConfigured ? "Live Feed" : "Setup Pending"}
             </span>
           </div>
           <p className="text-muted-foreground text-sm">
-            {formattedDate} • Detailed transaction logs & survey questionnaires recorded by 50 field agents
+            {formattedDate} • Complete doorstep interaction, pitch, 500ml pack, and GPS records
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Select defaultValue="all-territories">
-            <SelectTrigger className="w-44" id="log-territory" size="sm">
-              <SelectValue placeholder="All Territories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all-territories">All Areas (50 Agents)</SelectItem>
-                <SelectItem value="gulshan">Gulshan-e-Iqbal</SelectItem>
-                <SelectItem value="dha-clifton">DHA & Clifton</SelectItem>
-                <SelectItem value="north-nazimabad">North Nazimabad</SelectItem>
-                <SelectItem value="johar">Gulistan-e-Johar</SelectItem>
-                <SelectItem value="fb-area">F.B. Area</SelectItem>
-                <SelectItem value="pechs">PECHS & Saddar</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Select defaultValue="today">
-            <SelectTrigger className="w-32" id="log-shift" size="sm">
-              <SelectValue placeholder="Today's Shift" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="yesterday">Yesterday</SelectItem>
-                <SelectItem value="last-7-days">Last 7 Days</SelectItem>
-                <SelectItem value="this-month">This Month</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-
-          <Separator orientation="vertical" className="h-6" />
-
-          <Button size="icon-sm" variant="outline" title="Export Full Report">
-            <Download className="size-4" />
-          </Button>
-          <Button size="icon-sm" variant="outline" title="Filter Settings">
-            <SlidersHorizontal className="size-4" />
-          </Button>
-        </div>
+        <Suspense fallback={null}>
+          <CampaignFilters basePath="/dashboard/field-logs" />
+        </Suspense>
       </div>
 
-      <FieldLogsSummary />
-
-      <FieldLogsTable />
+      <LiveFieldLogsView visits={visits} summary={summary} />
     </div>
   );
 }
